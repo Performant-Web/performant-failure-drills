@@ -15,6 +15,12 @@ if ( ! file_exists( $perfdrills_tests_dir . '/includes/functions.php' ) ) {
 	exit( 1 );
 }
 
+// Tests run as a local site, so the plugin boots as it would on a dev or staging copy (SPEC §6.1).
+// Tests of other types pass the type to Plugin::boot() directly.
+if ( ! defined( 'WP_ENVIRONMENT_TYPE' ) ) {
+	define( 'WP_ENVIRONMENT_TYPE', 'local' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WordPress's own constant.
+}
+
 // The WordPress test suite reads this exact name.
 define( 'WP_TESTS_PHPUNIT_POLYFILLS_PATH', dirname( __DIR__, 2 ) . '/vendor/yoast/phpunit-polyfills' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
 
