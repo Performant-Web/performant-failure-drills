@@ -23,10 +23,17 @@ Yes. `wp performant-drills start <http|mail|cron|queries>` (with `--mode`, `--mi
 
 Open Tools → Failure Drills, press Copy diagnostics and paste the text into your support topic.
 
+== Privacy ==
+
+This site uses Performant Failure Drills on its test copies to make one failure happen on purpose and report what followed. A report keeps the user account that started the drill and the web addresses (without query strings) of the pages affected, and never visitors' IP addresses, cookies or email addresses. The last 10 reports are kept and older ones are removed. Nothing is sent off this site.
+
+Tools → Export Personal Data and Erase Personal Data cover the reports: the export lists the drills a person started, and erasing keeps each report and removes who started it.
+
 == Changelog ==
 
 = 0.1.0 =
 * In development.
+* Privacy: a personal data exporter and eraser for who started each drill, and suggested privacy policy text.
 * WP-CLI: `wp performant-drills start`, `stop`, `status` and `report`, with exit codes.
 * Copy diagnostics on the screen and in Site Health → Info: a plain-text block with no personal data.
 * Tools → Failure Drills: start a drill, watch its countdown, stop it, and read its report.

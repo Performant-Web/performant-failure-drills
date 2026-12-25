@@ -8,6 +8,7 @@
 namespace Performant\FailureDrills;
 
 use Performant\FailureDrills\Admin\Diagnostics;
+use Performant\FailureDrills\Admin\Privacy;
 use Performant\FailureDrills\Admin\Screen;
 use Performant\FailureDrills\Cli\Cli;
 use Performant\FailureDrills\Drills\DrillRegistry;
@@ -67,6 +68,11 @@ final class Plugin {
 		$registry->boot();
 		if ( ! $guard->allows() ) {
 			return;
+		}
+
+		// Exporter, eraser and policy text, in the admin only (SPEC §13); filters only, no query.
+		if ( is_admin() ) {
+			( new Privacy( new ReportBuilder() ) )->hooks();
 		}
 
 		// Schema migrations, in the admin only; the version option is autoloaded, so a current schema costs no query.
