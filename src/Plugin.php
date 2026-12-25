@@ -10,6 +10,7 @@ namespace Performant\FailureDrills;
 use Performant\FailureDrills\Drills\DrillRegistry;
 use Performant\FailureDrills\Guard\EnvironmentGuard;
 use Performant\FailureDrills\Report\Baseline;
+use Performant\FailureDrills\Report\ReportBuilder;
 use Performant\FailureDrills\Scope\Scope;
 use Performant\FailureDrills\State\DrillState;
 
@@ -37,10 +38,14 @@ final class Plugin {
 		self::$booted = true;
 
 		// A refused site does nothing else: no hooks, no options read (SPEC §10, Production-type site).
-		$guard    = new EnvironmentGuard(
+		$guard = new EnvironmentGuard(
 			$environment_type ?? wp_get_environment_type(),
 			defined( 'PERFDRILLS_DISABLE' ) && PERFDRILLS_DISABLE
 		);
+		// Before the registry boots: ending a drill that ran out of time fires the hook too. A kill-switch ending gets its report as well.
+		if ( $guard->allows() || EnvironmentGuard::REASON_KILL_SWITCH === $guard->reason() ) {
+			( new ReportBuilder() )->boot();
+		}
 		$registry = new DrillRegistry( $guard, new DrillState( $guard ), new Scope() );
 		$registry->boot();
 		if ( ! $guard->allows() ) {
