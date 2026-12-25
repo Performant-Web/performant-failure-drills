@@ -27,6 +27,9 @@ class ReportBuilderTest extends DrillStateTestCase {
 		parent::set_up();
 		Lifecycle::migrate();
 		delete_option( ReportBuilder::OPTION );
+		// The plugin booted its own builder on a local site; only this one should answer.
+		remove_all_actions( 'perfdrills_drill_started' );
+		remove_all_actions( 'perfdrills_drill_ended' );
 		$this->builder = new ReportBuilder();
 		$this->builder->boot();
 	}

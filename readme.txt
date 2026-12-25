@@ -17,3 +17,4 @@ Performant Failure Drills is in development and not yet released.
 
 = 0.1.0 =
 * In development.
+* Tools → Failure Drills: start a drill, watch its countdown, stop it, and read its report.
