@@ -7,7 +7,10 @@
 
 namespace Performant\FailureDrills;
 
+use Performant\FailureDrills\Drills\DrillRegistry;
 use Performant\FailureDrills\Guard\EnvironmentGuard;
+use Performant\FailureDrills\Scope\Scope;
+use Performant\FailureDrills\State\DrillState;
 
 /**
  * Wires the components together on plugins_loaded. Components are added as they're built (SPEC §9, ROADMAP).
@@ -33,10 +36,12 @@ final class Plugin {
 		self::$booted = true;
 
 		// A refused site does nothing else: no hooks, no options read (SPEC §10, Production-type site).
-		$guard = new EnvironmentGuard(
+		$guard    = new EnvironmentGuard(
 			$environment_type ?? wp_get_environment_type(),
 			defined( 'PERFDRILLS_DISABLE' ) && PERFDRILLS_DISABLE
 		);
+		$registry = new DrillRegistry( $guard, new DrillState( $guard ), new Scope() );
+		$registry->boot();
 		if ( ! $guard->allows() ) {
 			return;
 		}
