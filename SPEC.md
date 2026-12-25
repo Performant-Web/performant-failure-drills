@@ -214,7 +214,7 @@ Each rule has a test in §12.
 | `src/Report/ReportBuilder.php` | F6 | administrator |
 | `src/Rest/Actions.php` | F1, F6, F8 | administrator, subscriber (refused) |
 | `src/Admin/Screen.php` | F1, F6, F8 | administrator |
-| `src/Cli/Cli.php` | F7, F8 | WP-CLI |
+| `src/Cli/Cli.php`, `src/Cli/ReportText.php` | F7, F8 | WP-CLI; the report as terminal text |
 
 ## 10. Performance budget
 

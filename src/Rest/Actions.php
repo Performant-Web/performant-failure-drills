@@ -129,14 +129,6 @@ final class Actions {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function start( WP_REST_Request $request ) {
-		// Cheapest checks first, so a refused start never waits for the baseline.
-		if ( ! $this->guard->allows() ) {
-			return $this->error( new WP_Error( 'perfdrills_not_allowed', $this->guard->message() ) );
-		}
-		if ( null !== $this->state->current() ) {
-			return $this->error( $this->start_error( 'perfdrills_active' ) );
-		}
-
 		$kind    = $request['kind'];
 		$scope   = $request['scope'] ?? 'starter';
 		$minutes = $request['minutes'] ?? DrillState::DEFAULT_MINUTES;
@@ -145,33 +137,62 @@ final class Actions {
 		if ( ! is_int( $minutes ) && ! ( is_string( $minutes ) && ctype_digit( $minutes ) ) ) {
 			$minutes = 0;
 		}
-		$minutes = (int) $minutes;
-		if ( $minutes < 1 || $minutes > DrillState::MAX_MINUTES ) {
-			return $this->error( new WP_Error( 'perfdrills_duration', __( 'A drill runs for 1 to 15 minutes.', 'performant-failure-drills' ) ) );
-		}
-		if ( ! is_string( $kind ) || ! in_array( $kind, DrillState::KINDS, true ) || ! is_string( $scope ) || ! in_array( $scope, DrillState::SCOPES, true ) || ! is_array( $options ) ) {
-			return $this->error( new WP_Error( 'perfdrills_bad_input', __( 'Unknown drill kind or scope.', 'performant-failure-drills' ) ) );
-		}
-		$drill = $this->drill( $kind );
-		if ( null === $drill ) {
-			return $this->error( new WP_Error( 'perfdrills_bad_input', __( 'Unknown drill kind or scope.', 'performant-failure-drills' ) ) );
-		}
-		$clean = $drill->validate( $options );
-		if ( is_wp_error( $clean ) ) {
-			return $this->error( $clean );
+		// Wrong types become an empty kind, which begin() answers as bad input.
+		if ( ! is_string( $kind ) || ! is_string( $scope ) || ! is_array( $options ) ) {
+			$kind    = '';
+			$scope   = '';
+			$options = array();
 		}
 
-		$baseline = Baseline::measure();
-		$state    = $this->state->start( $kind, $clean, $scope, $minutes, get_current_user_id() );
+		$state = $this->begin( $kind, $options, $scope, (int) $minutes, get_current_user_id() );
 		if ( is_wp_error( $state ) ) {
-			return $this->error( $state ); // A race with another start.
+			return $this->error( $state );
 		}
-		$this->reports->set_baseline( $state['id'], $baseline );
 		if ( 'starter' === $state['scope'] ) {
 			$this->scope->issue_cookie( $state );
 		}
 
 		return new WP_REST_Response( $this->status(), 201 );
+	}
+
+	/**
+	 * The start steps shared by REST and WP-CLI: guard, active drill, validation, baseline, state.
+	 * Issues no cookie; the caller decides.
+	 *
+	 * @param string               $kind    Drill kind.
+	 * @param array<string, mixed> $options Options as submitted.
+	 * @param string               $scope   starter or everyone.
+	 * @param int                  $minutes Minutes, 1 to 15.
+	 * @param int                  $user_id Who started it; 0 for WP-CLI.
+	 * @return array<string, mixed>|WP_Error The stored state, or why not.
+	 */
+	public function begin( string $kind, array $options, string $scope, int $minutes, int $user_id ) {
+		// Cheapest checks first, so a refused start never waits for the baseline.
+		if ( ! $this->guard->allows() ) {
+			return new WP_Error( 'perfdrills_not_allowed', $this->guard->message() );
+		}
+		if ( null !== $this->state->current() ) {
+			return $this->start_error( 'perfdrills_active' );
+		}
+		if ( $minutes < 1 || $minutes > DrillState::MAX_MINUTES ) {
+			return new WP_Error( 'perfdrills_duration', __( 'A drill runs for 1 to 15 minutes.', 'performant-failure-drills' ) );
+		}
+		$drill = in_array( $kind, DrillState::KINDS, true ) && in_array( $scope, DrillState::SCOPES, true ) ? $this->drill( $kind ) : null;
+		if ( null === $drill ) {
+			return new WP_Error( 'perfdrills_bad_input', __( 'Unknown drill kind or scope.', 'performant-failure-drills' ) );
+		}
+		$clean = $drill->validate( $options );
+		if ( is_wp_error( $clean ) ) {
+			return $clean;
+		}
+
+		$baseline = Baseline::measure();
+		$state    = $this->state->start( $kind, $clean, $scope, $minutes, $user_id );
+		if ( is_wp_error( $state ) ) {
+			return $state; // A race with another start.
+		}
+		$this->reports->set_baseline( $state['id'], $baseline );
+		return $state;
 	}
 
 	/**
@@ -252,7 +273,7 @@ final class Actions {
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function status(): array {
+	public function status(): array {
 		$active = $this->guard->allows() ? $this->state->current() : null;
 		if ( null !== $active ) {
 			$active = array(
