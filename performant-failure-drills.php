@@ -35,4 +35,14 @@ if ( ! Performant\FailureDrills\Requirements::are_met( PHP_VERSION, get_bloginfo
 require_once __DIR__ . '/src/Autoloader.php';
 Performant\FailureDrills\Autoloader::register( __DIR__ . '/src' );
 
+register_activation_hook( __FILE__, array( Performant\FailureDrills\Lifecycle::class, 'activate' ) );
+register_deactivation_hook( __FILE__, array( Performant\FailureDrills\Lifecycle::class, 'deactivate' ) );
+
+// Site creation and deletion on a network: registered on any environment type, so a deleted site's
+// table never stays behind. Adding the hooks reads no option and runs no query (SPEC §10).
+if ( is_multisite() ) {
+	add_action( 'wp_initialize_site', array( Performant\FailureDrills\Lifecycle::class, 'initialize_site' ), 20 );
+	add_filter( 'wpmu_drop_tables', array( Performant\FailureDrills\Lifecycle::class, 'drop_site_table' ), 10, 2 );
+}
+
 add_action( 'plugins_loaded', array( Performant\FailureDrills\Plugin::class, 'boot' ) );

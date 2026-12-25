@@ -8,6 +8,7 @@
 namespace Performant\FailureDrills\Tests;
 
 use Performant\FailureDrills\Guard\EnvironmentGuard;
+use Performant\FailureDrills\Lifecycle;
 use Performant\FailureDrills\Plugin;
 use ReflectionProperty;
 use WP_UnitTestCase;
@@ -105,5 +106,14 @@ class EnvironmentGuardTest extends WP_UnitTestCase {
 		Plugin::boot( 'staging' );
 
 		$this->assertTrue( $fired );
+		$this->assertNotFalse( has_action( 'admin_init', array( Lifecycle::class, 'migrate' ) ), 'migrations run on admin_init' );
+	}
+
+	public function test_production_boot_adds_no_migration() {
+		remove_action( 'admin_init', array( Lifecycle::class, 'migrate' ) );
+
+		Plugin::boot( 'production' );
+
+		$this->assertFalse( has_action( 'admin_init', array( Lifecycle::class, 'migrate' ) ) );
 	}
 }

@@ -41,6 +41,9 @@ final class Plugin {
 			return;
 		}
 
+		// Schema migrations, in the admin only; the version option is autoloaded, so a current schema costs no query.
+		add_action( 'admin_init', array( Lifecycle::class, 'migrate' ) );
+
 		/**
 		 * Fires once the plugin has booted on a site where drills may run.
 		 */

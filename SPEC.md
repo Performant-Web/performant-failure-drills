@@ -189,8 +189,11 @@ Each rule has a test in §12.
 | Drill cookie secret | option `perfdrills_secret`, autoload no | made on first start | yes |
 | Last 10 reports | option `perfdrills_reports`, autoload no | none | yes, unless "Keep my reports" is ticked |
 | Events (per affected request: drill id, time, path without query string, kind, duration ms, error or call details) | table `{prefix}perfdrills_events`, indexed on drill id and time, cap 5,000 rows, rows of a drill removed when its report ages out | none | yes, unless kept |
-| "Keep my reports" | option `perfdrills_keep`, autoload no | off | yes |
-| Baseline token | transient, 60 seconds | none | expires |
+| "Keep my reports" | option `perfdrills_keep`, autoload no | off | yes, unless ticked (a reinstall then still knows to keep) |
+| Events table schema version (CORE C12 versioned migrations; migrations run at activation and on `admin_init` when the guard allows, and the version moves only once the table is verified) | option `perfdrills_db_version`, autoload yes | `1` after activation | yes, unless "Keep my reports" is ticked (a reinstall then migrates the kept table) |
+| Baseline token | transient, 60 seconds | none | expires; any `perfdrills_` transient is removed on uninstall |
+
+- **Lifecycle** (`src/Lifecycle.php`, CORE C12): activation, migrations, deactivation, the multisite site hooks (`wp_initialize_site` on a network where the plugin is network-active, `wpmu_drop_tables`) and uninstall, on each site of a network.
 
 - **REST** (`performant-drills/v1`): `POST /start`, `POST /stop`, `GET /status`, `GET /reports`, `GET /reports/<id>`; each needs `manage_options` and a REST nonce; start and stop never run through a drill's own filters. Stop is reachable without the plugin's JavaScript through an admin-post form.
 - **Hooks for developers:** `perfdrills_drill_started`, `perfdrills_drill_ended` (id, reason). No filter exists to widen the environment list.
