@@ -283,7 +283,7 @@ Edge cases to test: an empty host list; a host list with a typo; a drill started
 
 1. **Does `ini_set( 'memory_limit' )` behave the same across hosts?** Resolves whether the low-memory drill can come later. The developer, with a test on the dev image and two more environments.
 2. **Does `pre_get_ready_cron_jobs` return empty stop cron on every WordPress version in the matrix, and does `cron_request` break the spawn on a host that blocks loopback?** The developer, in the first milestone. Answered: `CronDrillTest` runs on every WordPress version in the matrix in `bin/check --full`; an empty `pre_get_ready_cron_jobs` stops cron, and an empty `cron_request` URL fails before any connection, so a blocked loopback changes nothing.
-3. **Can the baseline token reach the home page on sites that need a login or a cookie?** If not, the report says "no baseline" (F6). The developer decides the message wording.
+3. **Can the baseline token reach the home page on sites that need a login or a cookie?** If not, the report says "no baseline" (F6). The developer decides the message wording. Answered: `Baseline::message()` says "No baseline" with the reason (page cache, or the home page unreachable) and that the report gives page times alone.
 4. **Which wording makes the "everyone on this site" warning plain enough?** The developer drafts it; the reviewer reads it.
 
 ## 16. Sources
