@@ -9,6 +9,7 @@ namespace Performant\FailureDrills;
 
 use Performant\FailureDrills\Drills\DrillRegistry;
 use Performant\FailureDrills\Guard\EnvironmentGuard;
+use Performant\FailureDrills\Report\Baseline;
 use Performant\FailureDrills\Scope\Scope;
 use Performant\FailureDrills\State\DrillState;
 
@@ -48,6 +49,11 @@ final class Plugin {
 
 		// Schema migrations, in the admin only; the version option is autoloaded, so a current schema costs no query.
 		add_action( 'admin_init', array( Lifecycle::class, 'migrate' ) );
+
+		// Receiving side of the baseline loopbacks; a request without the argument reads nothing.
+		if ( isset( $_GET[ Baseline::ARGUMENT ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- Token checked in Baseline.
+			Baseline::receive();
+		}
 
 		/**
 		 * Fires once the plugin has booted on a site where drills may run.
