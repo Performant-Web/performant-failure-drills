@@ -7,6 +7,7 @@
 
 namespace Performant\FailureDrills;
 
+use Performant\FailureDrills\Admin\Diagnostics;
 use Performant\FailureDrills\Admin\Screen;
 use Performant\FailureDrills\Cli\Cli;
 use Performant\FailureDrills\Drills\DrillRegistry;
@@ -59,6 +60,9 @@ final class Plugin {
 			( new Cli( $guard, $state, new ReportBuilder(), $actions ) )->register();
 		}
 		( new Screen( $guard, $state, new ReportBuilder() ) )->hooks();
+		if ( is_admin() ) {
+			add_filter( 'debug_information', array( new Diagnostics( $guard, $state, new ReportBuilder() ), 'debug_information' ) );
+		}
 		$registry = new DrillRegistry( $guard, $state, $scope );
 		$registry->boot();
 		if ( ! $guard->allows() ) {

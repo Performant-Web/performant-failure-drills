@@ -100,7 +100,34 @@
 		}, 1000 );
 	}
 
+	function copyDiagnostics() {
+		var box = document.getElementById( 'perfdrills-diagnostics' );
+		var button = document.getElementById( 'perfdrills-copy' );
+		if ( ! box || ! button ) {
+			return;
+		}
+		button.hidden = false;
+		button.addEventListener( 'click', function () {
+			function done() {
+				wp.a11y.speak( wp.i18n.__( 'Diagnostics copied.', 'performant-failure-drills' ) );
+			}
+			function fallback() {
+				box.focus();
+				box.select();
+				if ( document.execCommand( 'copy' ) ) {
+					done();
+				}
+			}
+			if ( navigator.clipboard && navigator.clipboard.writeText ) {
+				navigator.clipboard.writeText( box.value ).then( done, fallback );
+			} else {
+				fallback();
+			}
+		} );
+	}
+
 	wp.domReady( function () {
+		copyDiagnostics();
 		if ( form ) {
 			form.addEventListener( 'submit', start );
 			form.addEventListener( 'change', syncFields );
