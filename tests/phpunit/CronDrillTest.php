@@ -36,11 +36,19 @@ class CronDrillTest extends ScopeTestCase {
 		parent::tear_down();
 	}
 
+	/**
+	 * The drill instance the registry booted, so injections() can be read.
+	 *
+	 * @var CronDrill|null
+	 */
+	private $drill;
+
 	private function boot( string $mode ): void {
-		$guard = new EnvironmentGuard( 'local', false );
-		$state = new DrillState( $guard );
+		$guard       = new EnvironmentGuard( 'local', false );
+		$state       = new DrillState( $guard );
+		$this->drill = new CronDrill();
 		$state->start( 'cron', array( 'mode' => $mode ), 'starter', 5 );
-		( new DrillRegistry( $guard, $state, new Scope() ) )->boot();
+		( new DrillRegistry( $guard, $state, new Scope(), array( 'cron' => $this->drill ) ) )->boot();
 	}
 
 	public function test_never_run_hides_due_events_but_keeps_them_scheduled() {
@@ -50,6 +58,29 @@ class CronDrillTest extends ScopeTestCase {
 		$this->assertSame( array(), wp_get_ready_cron_jobs() );
 		$this->assertNotFalse( wp_next_scheduled( self::HOOK ) );
 		$this->assertStringContainsString( self::HOOK, wp_json_encode( _get_cron_array() ) );
+	}
+
+	public function test_never_run_records_one_injection_for_a_due_event_across_two_reads() {
+		$this->assertTrue( $this->due_cron_event( self::HOOK ) );
+		$this->boot( 'never_run' );
+
+		wp_get_ready_cron_jobs();
+		wp_get_ready_cron_jobs();
+
+		$injections = $this->drill->injections();
+		$this->assertCount( 1, $injections );
+		$this->assertSame( 'cron', $injections[0]['kind'] );
+		$this->assertSame( 'never_run', $injections[0]['mode'] );
+	}
+
+	public function test_never_run_records_nothing_when_no_event_is_due() {
+		// Core schedules its own events during install; some are already due, so start from an empty array.
+		_set_cron_array( array() );
+		wp_schedule_single_event( time() + HOUR_IN_SECONDS, self::HOOK );
+		$this->boot( 'never_run' );
+
+		$this->assertSame( array(), wp_get_ready_cron_jobs() );
+		$this->assertSame( array(), $this->drill->injections() );
 	}
 
 	public function test_spawn_fails_makes_no_request_with_a_url() {
@@ -63,6 +94,19 @@ class CronDrillTest extends ScopeTestCase {
 			$this->assertSame( '', $request['url'] );
 		}
 		$this->assertCount( 1, $this->http_requests() );
+		delete_transient( 'doing_cron' );
+	}
+
+	public function test_spawn_fails_records_one_injection() {
+		$this->due_cron_event( self::HOOK );
+		$this->http_spy();
+		$this->boot( 'spawn_fails' );
+
+		spawn_cron();
+
+		$injections = $this->drill->injections();
+		$this->assertCount( 1, $injections );
+		$this->assertSame( 'spawn_fails', $injections[0]['mode'] );
 		delete_transient( 'doing_cron' );
 	}
 
@@ -84,8 +128,12 @@ class CronDrillTest extends ScopeTestCase {
 	}
 
 	public function test_affects_a_request_without_a_cookie() {
+		$this->as_request( '/', array( 'perfdrills_drill' => '1' ) );
+		unset( $_COOKIE['perfdrills_drill'] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Test request without the drill cookie; lab_restore() puts it back.
+		$this->assertTrue( $this->due_cron_event( self::HOOK ) );
 		$this->boot( 'never_run' );
-		$this->assertNotFalse( has_filter( 'pre_get_ready_cron_jobs' ) );
+
+		$this->assertSame( array(), wp_get_ready_cron_jobs() );
 	}
 
 	public function test_does_not_affect_the_always_open_lane() {
