@@ -175,7 +175,7 @@ Each rule has a test in §12.
 | 10 | `Baseline` | Three loopback home page requests carrying a one-time token; the receiving request records its own server time | 2 |
 | 11 | `ReportBuilder` | Summarises events into a report; keeps the last 10; the fixed "Not covered" list | 9, 10 |
 | 12 | `Actions` | REST routes and admin-post handlers for start, stop, report; capability and nonce | 2, 11 |
-| 13 | `Screen` | Tools → Failure Drills: status header, start form, countdown, reports list | 12 |
+| 13 | `Screen` | Tools → Failure Drills: status header, countdown, "Keep my reports". Prints the start form (`StartForm`, `src/Admin/StartForm.php`) and the reports list and one report (`ReportView`, `src/Admin/ReportView.php`), which are its parts | 12 |
 | 14 | `Cli` | The `wp performant-drills` commands and their exit codes | 2, 11 |
 
 - **How a request is decided:** at plugin load, `EnvironmentGuard` (a function call, no query), then `DrillState` (one autoloaded option), then `Scope`. Only if all three say yes does `DrillRegistry` add the drill's hooks. With no active drill, a request adds nothing else.

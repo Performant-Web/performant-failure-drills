@@ -7,6 +7,7 @@
 
 namespace Performant\FailureDrills;
 
+use Performant\FailureDrills\Admin\Screen;
 use Performant\FailureDrills\Drills\DrillRegistry;
 use Performant\FailureDrills\Guard\EnvironmentGuard;
 use Performant\FailureDrills\Report\Baseline;
@@ -30,7 +31,7 @@ final class Plugin {
 	/**
 	 * Hook everything up, once.
 	 *
-	 * @param string|null $environment_type Environment type to decide with. Null (the hook's call) reads the site's; tests pass one.
+	 * @param string|null $environment_type Environment type to decide with. Null or empty (the hook passes an empty string) reads the site's; tests pass one.
 	 */
 	public static function boot( ?string $environment_type = null ): void {
 		if ( self::$booted ) {
@@ -40,7 +41,7 @@ final class Plugin {
 
 		// A refused site does nothing else: no hooks, no options read (SPEC §10, Production-type site).
 		$guard = new EnvironmentGuard(
-			$environment_type ?? wp_get_environment_type(),
+			( is_string( $environment_type ) && '' !== $environment_type ) ? $environment_type : wp_get_environment_type(),
 			defined( 'PERFDRILLS_DISABLE' ) && PERFDRILLS_DISABLE
 		);
 		// Before the registry boots: ending a drill that ran out of time fires the hook too. A kill-switch ending gets its report as well.
@@ -51,6 +52,7 @@ final class Plugin {
 		$scope = new Scope();
 		// Added even where drills are refused, so a start there is answered with the guard's message. Reads no option.
 		( new Actions( $guard, $state, $scope, new ReportBuilder() ) )->hooks();
+		( new Screen( $guard, $state, new ReportBuilder() ) )->hooks();
 		$registry = new DrillRegistry( $guard, $state, $scope );
 		$registry->boot();
 		if ( ! $guard->allows() ) {

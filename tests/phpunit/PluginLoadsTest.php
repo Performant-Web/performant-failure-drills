@@ -34,6 +34,9 @@ class PluginLoadsTest extends WP_UnitTestCase {
 
 	public function test_boot_runs_once() {
 		Plugin::boot();
-		$this->assertSame( 1, did_action( 'perfdrills_loaded' ) );
+		$before = did_action( 'perfdrills_loaded' );
+		Plugin::boot();
+		$this->assertGreaterThan( 0, $before );
+		$this->assertSame( $before, did_action( 'perfdrills_loaded' ), 'Booting again adds nothing.' );
 	}
 }
