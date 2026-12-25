@@ -40,7 +40,7 @@ class CronDrillTest extends ScopeTestCase {
 		$guard = new EnvironmentGuard( 'local', false );
 		$state = new DrillState( $guard );
 		$state->start( 'cron', array( 'mode' => $mode ), 'starter', 5 );
-		( new DrillRegistry( $guard, $state, new Scope() ) )->boot();
+		( new DrillRegistry( $guard, $state, new Scope(), null, '__return_null' ) )->boot();
 	}
 
 	public function test_never_run_hides_due_events_but_keeps_them_scheduled() {
@@ -77,7 +77,7 @@ class CronDrillTest extends ScopeTestCase {
 		$state = new DrillState( $guard );
 		$state->start( 'cron', array( 'mode' => 'never_run' ), 'starter', 5 );
 		$state->end( 'stop' );
-		( new DrillRegistry( $guard, $state, new Scope() ) )->boot();
+		( new DrillRegistry( $guard, $state, new Scope(), null, '__return_null' ) )->boot();
 
 		$this->assertFalse( has_filter( 'pre_get_ready_cron_jobs' ) );
 		$this->assertFalse( has_filter( 'cron_request' ) );

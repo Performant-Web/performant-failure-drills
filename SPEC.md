@@ -191,6 +191,7 @@ Each rule has a test in §12.
 | Events (per affected request: drill id, time, path without query string, kind, duration ms, error or call details) | table `{prefix}perfdrills_events`, indexed on drill id and time, cap 5,000 rows, rows of a drill removed when its report ages out | none | yes, unless kept |
 | "Keep my reports" | option `perfdrills_keep`, autoload no | off | yes, unless ticked (a reinstall then still knows to keep) |
 | Events table schema version (CORE C12 versioned migrations; migrations run at activation and on `admin_init` when the guard allows, and the version moves only once the table is verified) | option `perfdrills_db_version`, autoload yes | `1` after activation | yes, unless "Keep my reports" is ticked (a reinstall then migrates the kept table) |
+| Over-cap count (affected requests not recorded because the drill already has 5,000 events; the report reads it) | transient `perfdrills_over_cap_<drill id>`, 1 hour | none | expires; any `perfdrills_` transient is removed on uninstall |
 | Baseline token | transient, 60 seconds | none | expires; any `perfdrills_` transient is removed on uninstall |
 
 - **Lifecycle** (`src/Lifecycle.php`, CORE C12): activation, migrations, deactivation, the multisite site hooks (`wp_initialize_site` on a network where the plugin is network-active, `wpmu_drop_tables`) and uninstall, on each site of a network.

@@ -62,7 +62,7 @@ abstract class DrillRegistryTestCase extends ScopeTestCase {
 
 	protected function registry( string $env = 'local', bool $kill = false ): DrillRegistry {
 		$guard = new EnvironmentGuard( $env, $kill );
-		return new DrillRegistry( $guard, new DrillState( $guard ), new Scope(), array( 'http' => $this->drill ) );
+		return new DrillRegistry( $guard, new DrillState( $guard ), new Scope(), array( 'http' => $this->drill ), '__return_null' );
 	}
 
 	/**
