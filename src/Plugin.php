@@ -11,6 +11,7 @@ use Performant\FailureDrills\Drills\DrillRegistry;
 use Performant\FailureDrills\Guard\EnvironmentGuard;
 use Performant\FailureDrills\Report\Baseline;
 use Performant\FailureDrills\Report\ReportBuilder;
+use Performant\FailureDrills\Rest\Actions;
 use Performant\FailureDrills\Scope\Scope;
 use Performant\FailureDrills\State\DrillState;
 
@@ -46,7 +47,11 @@ final class Plugin {
 		if ( $guard->allows() || EnvironmentGuard::REASON_KILL_SWITCH === $guard->reason() ) {
 			( new ReportBuilder() )->boot();
 		}
-		$registry = new DrillRegistry( $guard, new DrillState( $guard ), new Scope() );
+		$state = new DrillState( $guard );
+		$scope = new Scope();
+		// Added even where drills are refused, so a start there is answered with the guard's message. Reads no option.
+		( new Actions( $guard, $state, $scope, new ReportBuilder() ) )->hooks();
+		$registry = new DrillRegistry( $guard, $state, $scope );
 		$registry->boot();
 		if ( ! $guard->allows() ) {
 			return;
