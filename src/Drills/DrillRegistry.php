@@ -80,7 +80,7 @@ class DrillRegistry {
 		}
 
 		$state = $this->state->current();
-		if ( null === $state || ! $this->scope->affects( $state ) ) {
+		if ( null === $state || ! $this->affects( $state ) ) {
 			return;
 		}
 
@@ -88,6 +88,19 @@ class DrillRegistry {
 		if ( null !== $drill ) {
 			$drill->register( is_array( $state['options'] ?? null ) ? $state['options'] : array() );
 		}
+	}
+
+	/**
+	 * Whether the drill affects this request. Cron is site-wide whatever its stored scope: cron and loopback
+	 * requests carry no cookie (SPEC F4). Scope still skips the always-open lane.
+	 *
+	 * @param array<string, mixed> $state The active drill.
+	 */
+	private function affects( array $state ): bool {
+		if ( 'cron' === $state['kind'] ) {
+			$state['scope'] = 'everyone';
+		}
+		return $this->scope->affects( $state );
 	}
 
 	/**

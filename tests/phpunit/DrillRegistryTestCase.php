@@ -62,18 +62,28 @@ abstract class DrillRegistryTestCase extends ScopeTestCase {
 
 	protected function registry( string $env = 'local', bool $kill = false ): DrillRegistry {
 		$guard = new EnvironmentGuard( $env, $kill );
-		return new DrillRegistry( $guard, new DrillState( $guard ), new Scope(), array( 'http' => $this->drill ) );
+		return new DrillRegistry(
+			$guard,
+			new DrillState( $guard ),
+			new Scope(),
+			array(
+				'http' => $this->drill,
+				'cron' => $this->drill,
+			)
+		);
 	}
 
 	/**
-	 * Store a drill of kind http.
+	 * Store a drill.
 	 *
 	 * @param string $scope   starter or everyone.
 	 * @param int    $ends_in Seconds until it ends; negative for expired.
+	 * @param string $kind    http, cron and so on.
 	 * @return array<string, mixed>
 	 */
-	protected function store( string $scope, int $ends_in = 300 ): array {
+	protected function store( string $scope, int $ends_in = 300, string $kind = 'http' ): array {
 		$state            = $this->state( $scope, $ends_in );
+		$state['kind']    = $kind;
 		$state['options'] = array();
 		update_option( 'perfdrills_state', $state, true );
 		return $state;
