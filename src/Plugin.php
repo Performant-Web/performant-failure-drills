@@ -8,6 +8,7 @@
 namespace Performant\FailureDrills;
 
 use Performant\FailureDrills\Admin\Screen;
+use Performant\FailureDrills\Cli\Cli;
 use Performant\FailureDrills\Drills\DrillRegistry;
 use Performant\FailureDrills\Guard\EnvironmentGuard;
 use Performant\FailureDrills\Report\Baseline;
@@ -51,7 +52,12 @@ final class Plugin {
 		$state = new DrillState( $guard );
 		$scope = new Scope();
 		// Added even where drills are refused, so a start there is answered with the guard's message. Reads no option.
-		( new Actions( $guard, $state, $scope, new ReportBuilder() ) )->hooks();
+		$actions = new Actions( $guard, $state, $scope, new ReportBuilder() );
+		$actions->hooks();
+		// Before the guard's early return, so a production site answers with exit 2 rather than "not a registered command".
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			( new Cli( $guard, $state, new ReportBuilder(), $actions ) )->register();
+		}
 		( new Screen( $guard, $state, new ReportBuilder() ) )->hooks();
 		$registry = new DrillRegistry( $guard, $state, $scope );
 		$registry->boot();
