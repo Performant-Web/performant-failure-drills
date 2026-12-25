@@ -8,6 +8,7 @@
 namespace Performant\FailureDrills\Drills;
 
 use Performant\FailureDrills\Guard\EnvironmentGuard;
+use Performant\FailureDrills\Report\Recorder;
 use Performant\FailureDrills\Scope\Scope;
 use Performant\FailureDrills\State\DrillState;
 
@@ -53,18 +54,27 @@ class DrillRegistry {
 	private $drills;
 
 	/**
+	 * Adds the Recorder for an affected request; tests pass a no-op.
+	 *
+	 * @var callable|null
+	 */
+	private $recorder;
+
+	/**
 	 * Store the parts.
 	 *
 	 * @param EnvironmentGuard                 $guard  The guard.
 	 * @param DrillState                       $state  The state.
 	 * @param Scope                            $scope  The scope.
 	 * @param array<string, Drill|string>|null $drills Kind map; null uses the shipped drills.
+	 * @param callable|null                    $recorder Called with ( state, drill ) after a drill registers; null uses the Recorder.
 	 */
-	public function __construct( EnvironmentGuard $guard, DrillState $state, Scope $scope, ?array $drills = null ) {
-		$this->guard  = $guard;
-		$this->state  = $state;
-		$this->scope  = $scope;
-		$this->drills = $drills ?? self::CLASSES;
+	public function __construct( EnvironmentGuard $guard, DrillState $state, Scope $scope, ?array $drills = null, ?callable $recorder = null ) {
+		$this->guard    = $guard;
+		$this->state    = $state;
+		$this->scope    = $scope;
+		$this->drills   = $drills ?? self::CLASSES;
+		$this->recorder = $recorder;
 	}
 
 	/**
@@ -87,6 +97,11 @@ class DrillRegistry {
 		$drill = $this->drill( $state['kind'] );
 		if ( null !== $drill ) {
 			$drill->register( is_array( $state['options'] ?? null ) ? $state['options'] : array() );
+			if ( null !== $this->recorder ) {
+				call_user_func( $this->recorder, $state, $drill );
+			} else {
+				( new Recorder() )->register( $state, $drill );
+			}
 		}
 	}
 
