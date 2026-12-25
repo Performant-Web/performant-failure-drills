@@ -38,6 +38,29 @@ class DrillRegistryTest extends DrillRegistryTestCase {
 		$this->assertSame( 1, $this->drill->registered );
 	}
 
+	public function test_http_drill_stored_as_starter_without_cookie_registers_nothing() {
+		$this->store( 'starter' );
+		unset( $_COOKIE['perfdrills_drill'] );
+		$this->registry()->boot();
+		$this->assertSame( 0, $this->drill->registered );
+	}
+
+	public function test_cron_drill_stored_as_starter_registers_without_cookie() {
+		// Cron and loopback requests carry no cookie, so a cron drill must be site-wide whatever its stored scope (SPEC F4).
+		$this->store( 'starter', 300, 'cron' );
+		unset( $_COOKIE['perfdrills_drill'] );
+		$this->registry()->boot();
+		$this->assertSame( 1, $this->drill->registered );
+	}
+
+	public function test_cron_drill_stored_as_starter_stays_out_of_always_open_lane() {
+		$this->store( 'starter', 300, 'cron' );
+		unset( $_COOKIE['perfdrills_drill'] );
+		$this->request( 'wp-login.php' );
+		$this->registry()->boot();
+		$this->assertSame( 0, $this->drill->registered );
+	}
+
 	public function test_everyone_drill_registers_once() {
 		$this->store( 'everyone' );
 		$this->registry()->boot();
