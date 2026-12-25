@@ -128,7 +128,9 @@ class HttpDrillTest extends ScopeTestCase {
 				'hosts' => array( 'api.example.com' ),
 			)
 		);
-		$this->assertNotWPError( wp_remote_get( 'https://example.org/x' ) );
+		// example.org is the test suite's home host, which the drill always spares; use a host it would not.
+		$this->assertNotSame( 'example.net', wp_parse_url( home_url(), PHP_URL_HOST ) );
+		$this->assertNotWPError( wp_remote_get( 'https://example.net/x' ) );
 		$this->assertNotWPError( wp_remote_get( 'https://sub.api.example.com/x' ) );
 		$this->assertWPError( wp_remote_get( 'https://api.example.com/x' ) );
 	}
@@ -142,11 +144,19 @@ class HttpDrillTest extends ScopeTestCase {
 	public function test_the_sites_own_host_is_never_touched( string $mode ) {
 		$this->start(
 			array(
-				'mode'  => $mode,
-				'hosts' => array( wp_parse_url( home_url(), PHP_URL_HOST ), 'localhost' ),
+				'mode'    => $mode,
+				'seconds' => 1,
+				'hosts'   => array( wp_parse_url( home_url(), PHP_URL_HOST ), 'localhost' ),
 			)
 		);
-		$this->assertNotWPError( wp_remote_post( home_url( '/wp-cron.php' ) ) );
+		$response = null;
+		$ms       = $this->elapsed_ms(
+			function () use ( &$response ) {
+				$response = wp_remote_post( home_url( '/wp-cron.php' ) );
+			}
+		);
+		$this->assertNotWPError( $response );
+		$this->assertLessThan( 1000, $ms, 'A loopback call was delayed by the drill.' );
 		$this->assertNotWPError( wp_remote_get( 'http://localhost:8080/' ) );
 		$this->assertSame( array(), $this->drill->injections() );
 	}
@@ -161,6 +171,7 @@ class HttpDrillTest extends ScopeTestCase {
 			'fail'         => array( 'fail' ),
 			'timeout'      => array( 'timeout' ),
 			'server_error' => array( 'server_error' ),
+			'slow'         => array( 'slow' ),
 		);
 	}
 
