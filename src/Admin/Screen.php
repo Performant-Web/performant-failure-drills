@@ -66,7 +66,7 @@ final class Screen {
 		if ( '' === $this->hook || $hook_suffix !== $this->hook ) {
 			return;
 		}
-		wp_enqueue_script( 'perfdrills-screen', plugins_url( 'assets/screen.js', PERFDRILLS_FILE ), array( 'wp-api-fetch', 'wp-i18n', 'wp-dom-ready' ), PERFDRILLS_VERSION, true );
+		wp_enqueue_script( 'perfdrills-screen', plugins_url( 'assets/screen.js', PERFDRILLS_FILE ), array( 'wp-api-fetch', 'wp-i18n', 'wp-dom-ready', 'wp-a11y' ), PERFDRILLS_VERSION, true );
 	}
 
 	/**
@@ -87,7 +87,20 @@ final class Screen {
 		} else {
 			$this->main( $view );
 		}
+		$this->diagnostics();
 		echo '</div>';
+	}
+
+	/**
+	 * The Diagnostics block: heading, line, read-only text and the Copy button (CORE C8).
+	 */
+	private function diagnostics(): void {
+		$text = ( new Diagnostics( $this->guard, $this->state, $this->reports ) )->text();
+		echo '<h2>' . esc_html__( 'Diagnostics', 'performant-failure-drills' ) . '</h2>';
+		echo '<p>' . esc_html__( "Paste this when you ask for help. It holds no personal data and no addresses but your site's own.", 'performant-failure-drills' ) . '</p>';
+		echo '<p><label class="screen-reader-text" for="perfdrills-diagnostics">' . esc_html__( 'Diagnostics', 'performant-failure-drills' ) . '</label>';
+		echo '<textarea id="perfdrills-diagnostics" class="large-text code" rows="12" readonly>' . esc_textarea( $text ) . '</textarea></p>';
+		echo '<p><button type="button" class="button" id="perfdrills-copy" hidden>' . esc_html__( 'Copy diagnostics', 'performant-failure-drills' ) . '</button></p>';
 	}
 
 	/**

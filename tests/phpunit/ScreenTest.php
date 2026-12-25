@@ -118,6 +118,13 @@ class ScreenTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_the_screen_has_the_diagnostics_textarea_and_button(): void {
+		$html = $this->output( $this->screen() );
+		$this->assertStringContainsString( '<textarea id="perfdrills-diagnostics"', $html );
+		$this->assertStringContainsString( 'rows="12"', $html );
+		$this->assertStringContainsString( 'Copy diagnostics', $html );
+	}
+
 	public function test_an_unknown_report_id(): void {
 		$_GET['report'] = 'nope';
 		$this->assertStringContainsString( 'This report is no longer kept.', $this->output( $this->screen() ) );

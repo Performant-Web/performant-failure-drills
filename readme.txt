@@ -19,9 +19,14 @@ Performant Failure Drills is in development and not yet released.
 
 Yes. `wp performant-drills start <http|mail|cron|queries>` (with `--mode`, `--minutes`, `--seconds`, `--ms` or `--hosts`), `stop`, `status` and `report` are WP-CLI commands. From the command line a drill affects every request on the site, except sign-in, the Failure Drills screen and these commands. Exit codes: 0 done; 1 bad input or another error; 2 not allowed on this site; 3 a drill is already running; 4 no report to show; 5 with `report --exit-code-on-errors`, when new PHP errors were recorded. A CI job runs `start`, then its tests, then `stop`, then `report`.
 
+= How do I ask for help? =
+
+Open Tools → Failure Drills, press Copy diagnostics and paste the text into your support topic.
+
 == Changelog ==
 
 = 0.1.0 =
 * In development.
 * WP-CLI: `wp performant-drills start`, `stop`, `status` and `report`, with exit codes.
+* Copy diagnostics on the screen and in Site Health → Info: a plain-text block with no personal data.
 * Tools → Failure Drills: start a drill, watch its countdown, stop it, and read its report.
