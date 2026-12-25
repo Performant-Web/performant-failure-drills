@@ -71,7 +71,7 @@ final class ReportView {
 		}
 		echo '<h2>' . esc_html( $this->kind( $entry ) ) . '</h2><ul>';
 		$this->line( __( 'Options', 'performant-failure-drills' ), $this->options( $entry['options'] ?? null ) );
-		$this->line( __( 'Who was affected', 'performant-failure-drills' ), 'everyone' === ( $entry['scope'] ?? '' ) ? __( 'Everyone on this site', 'performant-failure-drills' ) : __( 'Only the person who started it', 'performant-failure-drills' ) );
+		$this->line( __( 'Who was affected', 'performant-failure-drills' ), $this->scope( $entry['scope'] ?? null ) );
 		$this->line( __( 'Started by', 'performant-failure-drills' ), $this->starter( (int) ( $entry['starter'] ?? 0 ) ) );
 		$this->line( __( 'Started', 'performant-failure-drills' ), $this->when( $entry['started_at'] ?? 0 ) );
 		$this->line( __( 'Ended', 'performant-failure-drills' ), ! empty( $entry['ended_at'] ) ? $this->when( $entry['ended_at'] ) : __( 'Still running', 'performant-failure-drills' ) );
@@ -222,9 +222,18 @@ final class ReportView {
 	 *
 	 * @param array<string, mixed> $entry The entry.
 	 */
-	private function kind( array $entry ): string {
+	public function kind( array $entry ): string {
 		$names = self::kind_names();
 		return $names[ $entry['kind'] ?? '' ] ?? __( 'Unknown drill', 'performant-failure-drills' );
+	}
+
+	/**
+	 * Plain words for who a drill affected.
+	 *
+	 * @param mixed $scope Stored scope.
+	 */
+	public function scope( $scope ): string {
+		return 'everyone' === $scope ? __( 'Everyone on this site', 'performant-failure-drills' ) : __( 'Only the person who started it', 'performant-failure-drills' );
 	}
 
 	/**
@@ -232,7 +241,7 @@ final class ReportView {
 	 *
 	 * @param mixed $reason Stored reason.
 	 */
-	private function reason( $reason ): string {
+	public function reason( $reason ): string {
 		$words = array(
 			'timeout'      => __( 'Ran to its end time', 'performant-failure-drills' ),
 			'stop'         => __( 'Stopped', 'performant-failure-drills' ),
@@ -260,7 +269,7 @@ final class ReportView {
 	 *
 	 * @param mixed $timestamp Unix time.
 	 */
-	private function when( $timestamp ): string {
+	public function when( $timestamp ): string {
 		return (string) wp_date( 'Y-m-d H:i:s', (int) $timestamp );
 	}
 }
