@@ -38,6 +38,9 @@
 		if ( 'cron' === kind ) {
 			return { mode: value( 'cron_mode' ) };
 		}
+		if ( 'cache' === kind ) {
+			return { mode: 'unavailable' };
+		}
 		return { ms: value( 'queries_ms' ) };
 	}
 

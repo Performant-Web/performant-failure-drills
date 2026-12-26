@@ -77,6 +77,22 @@ class ScreenTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'WP-Cron drills affect every visitor and every background job on this site', $html );
 	}
 
+	public function test_staging_form_offers_the_object_cache_with_the_not_covered_sentence(): void {
+		$html = $this->output( $this->screen() );
+		$this->assertStringContainsString( 'name="kind" value="cache"', $html );
+		$this->assertStringContainsString( 'Object cache', $html );
+		$this->assertStringContainsString( 'data-drill="cache"', $html );
+		$this->assertStringContainsString( 'Cache unavailable: every read misses and writes are dropped', $html );
+		$this->assertStringContainsString(
+			'This drill makes the cache return nothing. It does not test a real Redis or Memcached outage (a connection timeout or an error from the cache client), which needs the server or the drop-in.',
+			$html
+		);
+	}
+
+	public function test_production_form_has_no_cache_choice(): void {
+		$this->assertStringNotContainsString( 'value="cache"', $this->output( $this->screen( 'production' ) ) );
+	}
+
 	public function test_an_active_drill_replaces_the_form_with_stop(): void {
 		$guard = new EnvironmentGuard( 'staging', false );
 		( new DrillState( $guard ) )->start( 'mail', array( 'mode' => 'fail' ), 'starter', 5, get_current_user_id() );

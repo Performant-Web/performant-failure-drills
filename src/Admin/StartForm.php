@@ -37,6 +37,7 @@ final class StartForm {
 			'mail'    => __( 'Email', 'performant-failure-drills' ),
 			'cron'    => __( 'WP-Cron', 'performant-failure-drills' ),
 			'queries' => __( 'Database queries', 'performant-failure-drills' ),
+			'cache'   => __( 'Object cache', 'performant-failure-drills' ),
 		);
 		foreach ( $kinds as $kind => $label ) {
 			printf( '<p><label><input type="radio" name="kind" value="%1$s"%2$s> %3$s</label></p>', esc_attr( $kind ), checked( 'http' === $kind, true, false ), esc_html( $label ) );
@@ -47,6 +48,7 @@ final class StartForm {
 		$this->mail_fields();
 		$this->cron_fields();
 		$this->queries_fields();
+		$this->cache_fields();
 
 		echo '<h2>' . esc_html__( 'How long', 'performant-failure-drills' ) . '</h2>';
 		printf(
@@ -118,6 +120,16 @@ final class StartForm {
 		echo '<div class="perfdrills-fields" data-drill="queries">';
 		$this->number( 'queries_ms', __( 'Delay per query, in milliseconds (1 to 1000)', 'performant-failure-drills' ), 1, QueryDrill::MAX_MS, QueryDrill::DEFAULT_MS );
 		echo '</div>';
+	}
+
+	/**
+	 * Fields of the object cache drill. It has one mode, so there is no choice to make; the sentence says what
+	 * the drill does not cover (SPEC §8 F9, F11).
+	 */
+	private function cache_fields(): void {
+		echo '<div class="perfdrills-fields" data-drill="cache">';
+		echo '<p>' . esc_html__( 'Cache unavailable: every read misses and writes are dropped', 'performant-failure-drills' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'This drill makes the cache return nothing. It does not test a real Redis or Memcached outage (a connection timeout or an error from the cache client), which needs the server or the drop-in.', 'performant-failure-drills' ) . '</p></div>';
 	}
 
 	/**
