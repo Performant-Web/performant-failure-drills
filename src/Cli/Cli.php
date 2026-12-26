@@ -31,6 +31,7 @@ final class Cli {
 		'mail'    => array( 'mode', 'seconds' ),
 		'cron'    => array( 'mode' ),
 		'queries' => array( 'ms' ),
+		'cache'   => array( 'mode' ),
 	);
 
 	/**
@@ -64,10 +65,10 @@ final class Cli {
 	 * ## OPTIONS
 	 *
 	 * <kind>
-	 * : http, mail, cron or queries.
+	 * : http, mail, cron, queries or cache.
 	 *
 	 * [--mode=<mode>]
-	 * : The drill's mode, such as fail or slow.
+	 * : The drill's mode, such as fail or slow. Cache has one mode: unavailable.
 	 *
 	 * [--minutes=<n>]
 	 * : How long it runs, 1 to 15. Default 5.
@@ -174,17 +175,20 @@ final class Cli {
 
 		$baseline = $this->reports->get( $state['id'] )['baseline'] ?? null;
 		$median   = is_array( $baseline ) ? ( $baseline['median_ms'] ?? null ) : null;
+		$lines    = array(
+			__( 'From WP-CLI a drill affects every request on this site, except sign-in, the Failure Drills screen and these commands.', 'performant-failure-drills' ),
+			'cache' === $kind ? __( 'This drill makes the cache return nothing. It does not test a real Redis or Memcached outage (a connection timeout or an error from the cache client), which needs the server or the drop-in.', 'performant-failure-drills' ) : null,
+			/* translators: 1: drill kind, 2: drill ID, 3: end time in UTC. */
+			sprintf( __( 'Success: %1$s drill started, id %2$s, ends at %3$s.', 'performant-failure-drills' ), $kind, $state['id'], gmdate( 'Y-m-d H:i:s', $state['ends_at'] ) ),
+			null === $median
+				? Baseline::message( is_array( $baseline ) ? (string) ( $baseline['reason'] ?? 'unreachable' ) : 'unreachable' )
+				/* translators: %d: milliseconds. */
+				: sprintf( __( 'Baseline page time: median_ms %d.', 'performant-failure-drills' ), $median ),
+		);
+		// Null entries (the cache sentence for other kinds) are dropped before printing.
 		return array(
 			'code'  => 0,
-			'lines' => array(
-				__( 'From WP-CLI a drill affects every request on this site, except sign-in, the Failure Drills screen and these commands.', 'performant-failure-drills' ),
-				/* translators: 1: drill kind, 2: drill ID, 3: end time in UTC. */
-				sprintf( __( 'Success: %1$s drill started, id %2$s, ends at %3$s.', 'performant-failure-drills' ), $kind, $state['id'], gmdate( 'Y-m-d H:i:s', $state['ends_at'] ) ),
-				null === $median
-					? Baseline::message( is_array( $baseline ) ? (string) ( $baseline['reason'] ?? 'unreachable' ) : 'unreachable' )
-					/* translators: %d: milliseconds. */
-					: sprintf( __( 'Baseline page time: median_ms %d.', 'performant-failure-drills' ), $median ),
-			),
+			'lines' => array_values( array_filter( $lines ) ),
 		);
 	}
 
