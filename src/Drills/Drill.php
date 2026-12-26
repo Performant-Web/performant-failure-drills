@@ -10,12 +10,12 @@ namespace Performant\FailureDrills\Drills;
 use WP_Error;
 
 /**
- * One kind of failure: http, mail, cron or queries.
+ * One kind of failure: http, mail, cron, queries or cache.
  */
 interface Drill {
 
 	/**
-	 * The drill's kind: http, mail, cron or queries.
+	 * The drill's kind: http, mail, cron, queries or cache.
 	 */
 	public function kind(): string;
 
@@ -44,7 +44,7 @@ interface Drill {
 	/**
 	 * What was injected on this request, for the Recorder.
 	 *
-	 * @return array<int, array{kind: string, mode: string, target: string, ms: int, capped: bool}>
+	 * @return array<int, array{kind: string, mode: string, target: string, ms: int, capped: bool, count?: int}>
 	 */
 	public function injections(): array;
 }

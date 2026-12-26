@@ -22,6 +22,7 @@ class DrillRegistry {
 		'mail'    => __NAMESPACE__ . '\\MailDrill',
 		'cron'    => __NAMESPACE__ . '\\CronDrill',
 		'queries' => __NAMESPACE__ . '\\QueryDrill',
+		'cache'   => __NAMESPACE__ . '\\CacheDrill',
 	);
 
 	/**
