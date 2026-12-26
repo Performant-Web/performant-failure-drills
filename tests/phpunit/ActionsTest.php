@@ -170,4 +170,48 @@ class ActionsTest extends ActionsTestCase {
 		$this->actions->handle_stop_form(); // The filter above stops the redirect, so it does not exit.
 		$this->assertSame( 'stop', $this->reports->get( $id )['reason'] );
 	}
+
+	public function test_cache_start_returns_201_for_an_administrator() {
+		$this->login( 'administrator' );
+
+		$response = $this->call( 'POST', '/start', array( 'kind' => 'cache' ) );
+
+		$this->assertSame( 201, $response->get_status() );
+		$this->assertSame( 'cache', $response->get_data()['active']['kind'] );
+		$this->assertSame( 'starter', $response->get_data()['active']['scope'] );
+	}
+
+	public function test_cache_start_is_403_for_a_subscriber() {
+		$this->login( 'subscriber' );
+
+		$this->assertSame( 403, $this->call( 'POST', '/start', array( 'kind' => 'cache' ) )->get_status() );
+		$this->assertSame( array(), get_option( 'perfdrills_state', array() ) );
+	}
+
+	public function test_cache_mode_other_is_400_and_stores_nothing() {
+		$this->login( 'administrator' );
+
+		$response = $this->call(
+			'POST',
+			'/start',
+			array(
+				'kind'    => 'cache',
+				'options' => array( 'mode' => 'other' ),
+			)
+		);
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'perfdrills_bad_option', $response->get_data()['code'] );
+		$this->assertSame( array(), get_option( 'perfdrills_state', array() ) );
+	}
+
+	public function test_cache_start_while_an_http_drill_is_active_is_409() {
+		$this->login( 'administrator' );
+		$this->call( 'POST', '/start', array( 'kind' => 'http' ) );
+
+		$response = $this->call( 'POST', '/start', array( 'kind' => 'cache' ) );
+
+		$this->assertSame( 409, $response->get_status() );
+		$this->assertStringContainsString( 'http', $response->get_data()['message'] );
+	}
 }

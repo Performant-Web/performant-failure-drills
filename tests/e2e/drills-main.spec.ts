@@ -29,3 +29,20 @@ test( 'start, stop and read a drill', async ( { page, requestUtils } ) => {
 	await page.getByRole( 'link', { name: 'View' } ).first().click();
 	await expect( page.getByText( /does not say your site passed or failed/ ) ).toBeVisible();
 } );
+
+// The cache option only (F11): choose "Object cache", see its not-covered sentence, start, see the countdown, Stop.
+test( 'start and stop the object cache drill', async ( { page, requestUtils } ) => {
+	await setPluginStatus( requestUtils, 'active' );
+	testsCli( `mkdir -p wp-content/mu-plugins && cp wp-content/plugins/performant-failure-drills/tests/e2e/fixtures/staging-environment.php ${ MU }` );
+	await page.goto( OUR_SCREEN ?? '' );
+	await expect( page.getByText( /Drills are available on this/ ) ).toBeVisible();
+
+	await page.getByLabel( 'Object cache' ).check();
+	await expect( page.getByText( /does not test a real Redis or Memcached outage/ ) ).toBeVisible();
+	await page.getByRole( 'button', { name: 'Start drill' } ).click();
+
+	await expect( page.getByRole( 'timer' ) ).toBeVisible();
+	await page.getByRole( 'button', { name: 'Stop' } ).click();
+
+	await expect( page.getByRole( 'cell', { name: 'Stopped' } ).first() ).toBeVisible();
+} );
