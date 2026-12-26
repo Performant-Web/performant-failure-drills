@@ -107,6 +107,16 @@ Each rule has a test in §12.
 | Last 10 reports kept | yes |
 | Copy diagnostics and Site Health info (CORE C8) | yes |
 
+**v0.2** (written from the "Later" lines below; each is marked **v0.2**):
+
+| Capability | In v0.2 |
+| --- | --- |
+| **v0.2** Drill: object cache gone (every read misses, writes are dropped), labelled with what it does not cover | yes (F9) |
+| **v0.2** Drill: low memory (`memory_limit` lowered for affected requests) | yes, but only after open question 1 is answered (F10) |
+| **v0.2** Both new drills in the screen, REST and WP-CLI, and in the report | yes (F9, F10) |
+| **v0.2** Parity-table rows marked "later" | none exist in §4 (every row is v0.1 or not doing); nothing to add |
+| **v0.2** Pro candidates | none are listed in this file; nothing to add |
+
 **Not doing (v1), and why:**
 
 - **Object cache down.** Replacing `$wp_object_cache` shows only "every get misses". A real Redis or Memcached outage (a connection timeout, an error from the client) needs the drop-in or the server, so a partial drill would suggest more than it tests. Later, and only with a clear label on what it does not cover.
@@ -157,6 +167,30 @@ Each rule has a test in §12.
    - [ ] Given `PERFDRILLS_DISABLE` is true, then the screen says so, the drill state is cleared and start is refused (exit 2).
    - [ ] Given a request to `wp-login.php` during an "everyone" drill that fails every outside call, when a user logs in, then it works and nothing was injected.
 
+**v0.2 features.** The v0.1 text above is unchanged. Everything in F1, F6, F7 and F8 applies to F9 and F10 as it does to F2 to F5, so the lines below give only what is new.
+
+9. **F9 (v0.2) Object cache drill:** mode *Cache unavailable*: for an affected request, `$wp_object_cache` is replaced by an in-memory stand-in that answers every `wp_cache_get()` with a miss, accepts and drops every write, and reports `wp_cache_add()` and `wp_cache_set()` as succeeded. Transients on a site with a persistent cache then also miss. The real cache object, and any Redis or Memcached server behind it, is never called, so nothing in it is read, written or flushed. Site-wide or starter only (F1), like the HTTP drill.
+   - [ ] Given the drill, when code calls `wp_cache_set( 'k', 'v' )` then `wp_cache_get( 'k' )`, then the get returns `false` (a miss) and the call is counted.
+   - [ ] Given a site with a persistent cache drop-in, when the drill runs, then the drop-in's own object is never called and its stored data is unchanged after the drill (compared before and after).
+   - [ ] Given the drill ends or the request is not affected, then `wp_cache_get()` works as before; nothing is restored by us because the replacement lives for one request only.
+   - [ ] Before start the screen says: "This drill makes the cache return nothing. It does not test a real Redis or Memcached outage (a connection timeout or an error from the cache client), which needs the server or the drop-in." The same sentence is in the report's "Not covered" for this drill, and in `wp performant-drills start` output.
+   - [ ] The report shows, per affected request, the number of cache reads that missed and writes that were dropped, and the page time against the baseline.
+   - [ ] Empty state: given no affected requests, the report says "No requests were affected" (as F6).
+   - [ ] Error state: given the cache object was already replaced by a plugin after ours loads, then the report says "The cache was replaced after the drill started on N requests" and counts those requests as not covered.
+   - [ ] Permission: a user without `manage_options` gets 403 on start.
+10. **F10 (v0.2) Low memory drill:** gated on open question 1. Mode *Lower the limit*: at plugin load, for an affected request, `ini_set( 'memory_limit', '<n>M' )` with n chosen from 32 up to the current limit. It never raises a limit and never changes `WP_MAX_MEMORY_LIMIT` or any file or option. If the value in use is already at or below n, the request is recorded as "limit not lowered".
+   - [ ] Given the open question has not been answered, then the code does not register this drill and the screen does not list it.
+   - [ ] Given 64 and a request whose code allocates beyond that after our plugin loads, then PHP's out-of-memory error is recorded as a new PHP error (type, message, file relative to the site, line) in the report, and the next request is unaffected.
+   - [ ] Given an `n` below 32 or above the current limit, then start is refused with the limit shown (REST and CLI too).
+   - [ ] Given a request where `ini_set` returned `false`, then the report says the host does not allow it and counts the request as not covered.
+   - [ ] Given a request to `wp-login.php`, the screen or its stop request, then the limit is not lowered (Must never 4).
+   - [ ] Before start the screen says: "This lowers the limit only for code that allocates after this plugin loads. It does not test a host that kills a process for using too much memory."
+   - [ ] Empty and permission states are as in F9.
+11. **F11 (v0.2) The new drills in the screen, REST and WP-CLI:** `StartForm` lists the cache drill and, once F10 is allowed, the memory drill; `wp performant-drills start <http|mail|cron|queries|cache|memory> [--mode=<mode>] [--mb=<n>]`.
+   - [ ] Given `wp performant-drills start cache` on staging, then it exits 0 and says the scope is site-wide and what is not covered; on production it exits 2; with a drill active it exits 3.
+   - [ ] Given `start memory --mb=16`, then it exits 1 with the allowed range.
+   - [ ] Given a CI job that starts the cache drill, stops it and reads the report as JSON, then every command exits 0 on staging.
+
 ## 9. Design
 
 **Components** (one job each; CORE C1, C2, C3, C4, C6, C8, C12 and C13 are used and not counted):
@@ -177,9 +211,12 @@ Each rule has a test in §12.
 | 12 | `Actions` | REST routes and admin-post handlers for start, stop, report; capability and nonce | 2, 11 |
 | 13 | `Screen` | Tools → Failure Drills: status header, countdown, "Keep my reports". Prints the start form (`StartForm`, `src/Admin/StartForm.php`) and the reports list and one report (`ReportView`, `src/Admin/ReportView.php`), which are its parts | 12 |
 | 14 | `Cli` | The `wp performant-drills` commands and their exit codes | 2, 11 |
+| 15 | **v0.2** `CacheDrill` | Replaces `$wp_object_cache` for the request with a stand-in that misses every read and drops every write; counts both | 4 |
+| 16 | **v0.2** `MemoryDrill` | Lowers `memory_limit` with `ini_set` for the request, never raises it; records when it could not | 4 |
 
 - **How a request is decided:** at plugin load, `EnvironmentGuard` (a function call, no query), then `DrillState` (one autoloaded option), then `Scope`. Only if all three say yes does `DrillRegistry` add the drill's hooks. With no active drill, a request adds nothing else.
 - **Early calls:** plugins that make outside calls before ours loads are not covered; listed under "Not covered".
+- **v0.2:** `DrillRegistry` also loads `CacheDrill` and `MemoryDrill`, with the same three checks (guard, end time, scope) before any hook. The stand-in cache class lives in `src/Drills/NullCache.php` as part of `CacheDrill` (one job: answer like an empty cache). No new option, table or transient: the events table already holds a kind and call details, and the drill's options fit in `perfdrills_state` (still under 1 KB). Reports and uninstall are unchanged.
 
 **Data:**
 
@@ -215,6 +252,8 @@ Each rule has a test in §12.
 | `src/Rest/Actions.php` | F1, F6, F8 | administrator, subscriber (refused) |
 | `src/Admin/Screen.php` | F1, F6, F8 | administrator |
 | `src/Cli/Cli.php`, `src/Cli/ReportText.php` | F7, F8 | WP-CLI; the report as terminal text |
+| **v0.2** `src/Drills/CacheDrill.php`, `NullCache.php` | F9, F11 | administrator |
+| **v0.2** `src/Drills/MemoryDrill.php` | F10, F11 | administrator |
 
 ## 10. Performance budget
 
@@ -227,6 +266,8 @@ Each rule has a test in §12.
 | Our admin screen | ≤ 12 queries, ≤ 300 ms on the small fixture; time recorded, judged nightly | a test on the screen |
 | Baseline | three loopback requests, 10 s timeout each, at start only | a test |
 | Background work | none; no cron, no Action Scheduler | a test that no event is scheduled |
+| **v0.2** Request with no drill active, or not affected | unchanged: +0 queries, no extra code loaded for the new drills (their classes are not loaded) | the same tests as above, with the new drills in the registry |
+| **v0.2** An affected request, cache drill | no query added by us; a miss costs less than the real cache call; still at most one event row per request | a test on the request |
 
 ## 11. Compatibility
 
@@ -262,6 +303,13 @@ Each rule has a test in §12.
 | F1, F8 | Playwright `drills-main.spec.ts` (the screen's main flow only before the first release): start, countdown, Stop, report; `axe` on the screen | as F1 and F8; no serious axe violations |
 | Budget | perf job (QUALITY.md §5) | as §10 |
 | Uninstall | leftover scan | no `perfdrills_` option, table, transient or cookie secret remains, unless "Keep my reports" |
+| **v0.2** F9, Must never 10 and 11 | PHPUnit `CacheDrillTest`: miss on get, writes dropped, real object never called, a pre-seeded cache unchanged after, replaced-after case | as F9 |
+| **v0.2** F9, F11 | PHPUnit `CacheDrillGuardTest`: environment types, scope, always-open lane, expiry with the drill | nothing injected outside the guard, the end time or the scope |
+| **v0.2** F10 | PHPUnit `MemoryDrillTest`: never raises, range refused, `ini_set` false, always-open lane, gate closed while open question 1 stands | as F10 |
+| **v0.2** F10 | a test of an allocation after load, in a separate PHP process (the out-of-memory error ends it) | the error is in the report and the next request is clean |
+| **v0.2** F11 | WP-CLI integration `CliTest` extended: `start cache`, `start memory`, exit codes 0, 1, 2, 3 | as F11 |
+| **v0.2** F9 to F11 | Playwright `drills-main.spec.ts` extended only for the new options in the form; `axe` on the screen | no serious axe violations |
+| **v0.2** Must never 8 | the outbound-request logger over F9 to F11 | no request except the loopback baseline |
 
 Edge cases to test: an empty host list; a host list with a typo; a drill started in one tab and a second user opening the screen; a multisite subsite's start affecting only that site; a clock change (end time in the past); the options table unreadable (the drill state is read as "none"); a drill active when WordPress updates the plugin; a request with a huge query count (cap); a PHP fatal during an affected request is recorded and the next request is unaffected by anything but the still-active drill.
 
@@ -285,6 +333,8 @@ Edge cases to test: an empty host list; a host list with a typo; a drill started
 2. **Does `pre_get_ready_cron_jobs` return empty stop cron on every WordPress version in the matrix, and does `cron_request` break the spawn on a host that blocks loopback?** The developer, in the first milestone. Answered on the dev image's WordPress version only: `CronDrillTest` shows an empty `pre_get_ready_cron_jobs` stops cron, and an empty `cron_request` URL fails before any connection. Other WordPress versions have not been checked here; `dev-nightly.yml` runs `bin/check --full` on the same dev image, so it does not cover them either.
 3. **Can the baseline token reach the home page on sites that need a login or a cookie?** If not, the report says "no baseline" (F6). The developer decides the message wording. Answered: `Baseline::message()` says "No baseline" with the reason (page cache, or the home page unreachable) and that the report gives page times alone.
 4. **Which wording makes the "everyone on this site" warning plain enough?** The developer drafts it; the reviewer reads it.
+5. **(v0.2) Does replacing `$wp_object_cache` for one request behave the same with the common persistent cache drop-ins?** A drop-in may keep its own connection open or write on shutdown. The developer, in the first v0.2 milestone, with a test on the dev image and each drop-in the compatibility matrix names. If a drop-in writes on shutdown from its original object, F9 is marked "not covered" for that site and the report says so.
+6. **(v0.2) Which memory sizes are worth offering?** F10 allows 32 up to the current limit; the developer proposes presets after question 1 is answered.
 
 ## 16. Sources
 
