@@ -17,7 +17,7 @@ Performant Failure Drills is in development and not yet released.
 
 = Can I run a drill from a CI job? =
 
-Yes. `wp performant-drills start <http|mail|cron|queries>` (with `--mode`, `--minutes`, `--seconds`, `--ms` or `--hosts`), `stop`, `status` and `report` are WP-CLI commands. From the command line a drill affects every request on the site, except sign-in, the Failure Drills screen and these commands. Exit codes: 0 done; 1 bad input or another error; 2 not allowed on this site; 3 a drill is already running; 4 no report to show; 5 with `report --exit-code-on-errors`, when new PHP errors were recorded. A CI job runs `start`, then its tests, then `stop`, then `report`.
+Yes. `wp performant-drills start <http|mail|cron|queries|cache>` (with `--mode`, `--minutes`, `--seconds`, `--ms` or `--hosts`), `stop`, `status` and `report` are WP-CLI commands. From the command line a drill affects every request on the site, except sign-in, the Failure Drills screen and these commands. Exit codes: 0 done; 1 bad input or another error; 2 not allowed on this site; 3 a drill is already running; 4 no report to show; 5 with `report --exit-code-on-errors`, when new PHP errors were recorded. A CI job runs `start`, then its tests, then `stop`, then `report`.
 
 = How do I ask for help? =
 
@@ -35,5 +35,6 @@ Tools → Export Personal Data and Erase Personal Data cover the reports: the ex
 * In development.
 * Privacy: a personal data exporter and eraser for who started each drill, and suggested privacy policy text.
 * WP-CLI: `wp performant-drills start`, `stop`, `status` and `report`, with exit codes.
+* WP-CLI: `start cache` makes the object cache return nothing, and says what the drill does not cover.
 * Copy diagnostics on the screen and in Site Health → Info: a plain-text block with no personal data.
 * Tools → Failure Drills: start a drill, watch its countdown, stop it, and read its report.
