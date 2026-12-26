@@ -8,9 +8,18 @@ import { setPluginStatus } from '../utils/main-flow';
 // refusals: anonymous, a subscriber with their own valid nonce, and the administrator with a missing
 // or wrong one. tests/e2e/fixtures/security-probe.php lists our hooks and routes, and gives a user's
 // own nonce for an action (`nonce_for`).
-const REST: string[] = [];
+// REST routes of #42: the namespace index WordPress adds, then five routes, all behind manage_options.
+const REST: string[] = [
+	'/performant-drills/v1',
+	'/performant-drills/v1/start',
+	'/performant-drills/v1/stop',
+	'/performant-drills/v1/status',
+	'/performant-drills/v1/reports',
+	'/performant-drills/v1/reports/(?P<id>[A-Za-z0-9]+)',
+];
 const AJAX: string[] = [];
-const ADMIN_POST: string[] = [];
+// The Stop form (#42) and the keep-report form on the screen (#43).
+const ADMIN_POST: string[] = [ 'admin_post_perfdrills_keep', 'admin_post_perfdrills_stop' ];
 
 type Probe = { ajax: string[]; admin_post: string[]; rest: string[]; nonce: string };
 
