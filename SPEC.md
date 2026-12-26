@@ -329,7 +329,16 @@ Edge cases to test: an empty host list; a host list with a typo; a drill started
 
 ## 15. Open questions
 
-1. **Does `ini_set( 'memory_limit' )` behave the same across hosts?** Resolves whether the low-memory drill can come later. The developer, with a test on the dev image and two more environments.
+1. **Does `ini_set( 'memory_limit' )` behave the same across hosts?** Resolves whether the low-memory drill can come later. The developer, with a test on the dev image and two more environments. **Not answered:** `MemoryLimitProbeTest` ran on `most-common` only (PHP 8.3.38, WordPress 7.2, Apache, `memory_limit` 128M). The sandbox's tools start the stack with the `.dev.env` setup and cannot pass `DEV_IMAGE_TAG`, so `oldest-supported` and `newest` were not started; the same test has to be run on them (`bin/dev up DEV_IMAGE_TAG=<setup>`, then `bin/check`). F10 stays closed until it is.
+
+   | Setup | SAPI | (a) `ini_set` returns old value | (b) reads `64M` | (c) fatal seen in `error_get_last()` with type, message, file, line | (d) next request at old limit | Admin raise |
+   |---|---|---|---|---|---|---|
+   | most-common | CLI | yes | yes | yes | yes | n/a |
+   | most-common | apache2handler (loopback) | yes | yes | yes | yes | `wp_raise_memory_limit( 'admin' )` lifts 64M back to 256M |
+   | oldest-supported | both | not run | not run | not run | not run | not run |
+   | newest | both | not run | not run | not run | not run | not run |
+
+   F10 must therefore lower the limit after core's admin raise (or accept "limit raised again" in the report). A host that forbids `ini_set` (for example `php_admin_value` in a PHP-FPM pool) is what F10's "`ini_set` returned `false`" state already reports; all setups here run PHP under Apache.
 2. **Does `pre_get_ready_cron_jobs` return empty stop cron on every WordPress version in the matrix, and does `cron_request` break the spawn on a host that blocks loopback?** The developer, in the first milestone. Answered on the dev image's WordPress version only: `CronDrillTest` shows an empty `pre_get_ready_cron_jobs` stops cron, and an empty `cron_request` URL fails before any connection. Other WordPress versions have not been checked here; `dev-nightly.yml` runs `bin/check --full` on the same dev image, so it does not cover them either.
 3. **Can the baseline token reach the home page on sites that need a login or a cookie?** If not, the report says "no baseline" (F6). The developer decides the message wording. Answered: `Baseline::message()` says "No baseline" with the reason (page cache, or the home page unreachable) and that the report gives page times alone.
 4. **Which wording makes the "everyone on this site" warning plain enough?** The developer drafts it; the reviewer reads it.
