@@ -17,7 +17,7 @@ use WP_Error;
 final class DrillState {
 
 	const OPTION          = 'perfdrills_state';
-	const KINDS           = array( 'http', 'mail', 'cron', 'queries' );
+	const KINDS           = array( 'http', 'mail', 'cron', 'queries', 'cache' );
 	const SCOPES          = array( 'starter', 'everyone' );
 	const REASONS         = array( 'timeout', 'stop', 'deactivation', 'kill_switch' );
 	const DEFAULT_MINUTES = 5;
