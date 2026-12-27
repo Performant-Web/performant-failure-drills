@@ -2,7 +2,7 @@
 /**
  * A test double that stands for a persistent object cache drop-in.
  *
- * It holds pre-seeded data, records every call, and writes on shutdown from its own object, as a drop-in may.
+ * It holds pre-seeded data, records every call, and registers a shutdown write. That write acts only while this object is the installed cache, so the test shows only that core's cache functions no longer reach it; it cannot show a drop-in that writes unconditionally from its own object.
  *
  * @package Performant\FailureDrills
  */
