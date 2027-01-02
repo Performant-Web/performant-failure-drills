@@ -72,8 +72,7 @@ class PrivacyTest extends WP_UnitTestCase {
 	}
 
 	private function reset_boot(): void {
-		$booted = new ReflectionProperty( Plugin::class, 'booted' );
-		$booted->setAccessible( true );
+		$booted = perfdrills_accessible( new ReflectionProperty( Plugin::class, 'booted' ) );
 		$booted->setValue( null, false );
 		unset( $GLOBALS['wp_actions']['perfdrills_loaded'] );
 	}

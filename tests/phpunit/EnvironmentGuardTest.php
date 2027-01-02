@@ -33,8 +33,7 @@ class EnvironmentGuardTest extends WP_UnitTestCase {
 	 * and fired the action; the action count is global, so it is cleared too.
 	 */
 	private function reset_boot() {
-		$booted = new ReflectionProperty( Plugin::class, 'booted' );
-		$booted->setAccessible( true );
+		$booted = perfdrills_accessible( new ReflectionProperty( Plugin::class, 'booted' ) );
 		$booted->setValue( null, false );
 		unset( $GLOBALS['wp_actions']['perfdrills_loaded'] );
 	}
